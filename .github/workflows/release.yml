@@ -330,10 +330,12 @@ jobs:
             fi
             rm -f build_dir/assets/minecraft/lang/*.lang 2>/dev/null || true
             
-            # --- OVERRIDE FOR 1.16+ LANG FILE ---
+            # --- OVERRIDE FOR 1.16+ LANG FILE AND CHESTS ---
             # Format 5 covers 1.15-1.16.1. We apply this to format 5 and above.
             if [ "${{ matrix.format }}" -ge 5 ]; then
               cp -f "modern_override/assets/minecraft/lang/pt_br1.16.json" build_dir/assets/minecraft/lang/pt_br.json
+              rm -f build_dir/assets/minecraft/textures/entity/chest/trapped_double.png 2>/dev/null || true
+              rm -f build_dir/assets/minecraft/textures/entity/chest/ender.png 2>/dev/null || true
             fi
           fi
 
