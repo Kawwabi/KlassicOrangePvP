@@ -88,7 +88,12 @@ on:
         default: false
         type: boolean
       v_1_20_2:
-        description: '1.20.2-26.x'
+        description: '1.20.2-26.3'
+        required: false
+        default: false
+        type: boolean
+      v_26_4:
+        description: '26.4-26.x'
         required: false
         default: false
         type: boolean
@@ -129,7 +134,8 @@ jobs:
             {"key": "v_1_19_3", "filename": "1.19.3", "mc_ver": "1.19.3", "format": 12, "mr_versions": "1.19.3"},
             {"key": "v_1_19_4", "filename": "1.19.4", "mc_ver": "1.19.4", "format": 13, "mr_versions": "1.19.4"},
             {"key": "v_1_20", "filename": "1.20-1.20.1", "mc_ver": "1.20", "format": 15, "mr_versions": "1.20\n1.20.1"},
-            {"key": "v_1_20_2", "filename": "1.20.2-26.x", "mc_ver": "1.21.4", "format": 88, "is_modern": true, "mr_versions": "1.20.2\n1.20.3\n1.20.4\n1.20.5\n1.20.6\n1.21\n1.21.1\n1.21.2\n1.21.3\n1.21.4"}
+            {"key": "v_1_20_2", "filename": "1.20.2-26.3", "mc_ver": "1.21.4", "format": 88, "is_modern": true, "mr_versions": "1.20.2\n1.20.3\n1.20.4\n1.20.5\n1.20.6\n1.21\n1.21.1\n1.21.2\n1.21.3\n1.21.4"},
+            {"key": "v_26_4", "filename": "26.4-26.x", "mc_ver": "1.21.4", "format": 100, "is_modern_26_4": true, "mr_versions": "26.4"}
           ]'
 
           MODE=$(echo "$INPUTS_JSON" | jq -r '.mode // "only"')
@@ -243,12 +249,12 @@ jobs:
             GUI_CONT="build_dir/assets/minecraft/textures/gui/container"
             MOD_CONT="modern_override/assets/minecraft/textures/gui/container"
             mkdir -p "$GUI_CONT/creative_inventory"
-            
+
             # 1.9+ (Format 2+): Offhand slots & Blaze Powder fuel
             cp -f "$MOD_CONT/inventory.png" "$GUI_CONT/" 2>/dev/null || true
             cp -f "$MOD_CONT/brewing_stand.png" "$GUI_CONT/" 2>/dev/null || true
             cp -f "$MOD_CONT/creative_inventory/tab_inventory.png" "$GUI_CONT/creative_inventory/" 2>/dev/null || true
-            
+
             # 1.11+ & 1.12+ (Format 3+): Llama UI, Recipe Book, Shulker Boxes
             if [ "${{ matrix.format }}" -ge 3 ]; then
               cp -f "$MOD_CONT/shulker_box.png" "$GUI_CONT/" 2>/dev/null || true
@@ -257,7 +263,7 @@ jobs:
             fi
           fi
 
-          # Creative Tabs Override (Format 12+) 
+          # Creative Tabs Override (Format 12+)
           CREATIVE_GUI="build_dir/assets/minecraft/textures/gui/container/creative_inventory"
           if [ "${{ matrix.format }}" -ge 12 ]; then
             if [ -f "modern_override/assets/minecraft/textures/gui/container/creative_inventory/tabsfor1.19.3+.png" ]; then
@@ -329,7 +335,7 @@ jobs:
               mv -f build_dir/assets/minecraft/lang/pt_BR.json build_dir/assets/minecraft/lang/pt_br.json
             fi
             rm -f build_dir/assets/minecraft/lang/*.lang 2>/dev/null || true
-            
+
             # --- OVERRIDE FOR 1.16+ LANG FILE AND CHESTS ---
             # Format 5 covers 1.15-1.16.1. We apply this to format 5 and above.
             if [ "${{ matrix.format }}" -ge 5 ]; then
@@ -337,6 +343,23 @@ jobs:
               rm -f build_dir/assets/minecraft/textures/entity/chest/trapped_double.png 2>/dev/null || true
               rm -f build_dir/assets/minecraft/textures/entity/chest/ender.png 2>/dev/null || true
             fi
+          fi
+
+          # --- OVERRIDE FOR 26.4+ LANG FILE & SNOWBALL RENAME ---
+          if [ "${{ matrix.format }}" -ge 100 ]; then
+            mkdir -p build_dir/assets/minecraft/lang
+            if [ -f "modern_override/assets/minecraft/lang/pt_br26.4.json" ]; then
+              cp -f "modern_override/assets/minecraft/lang/pt_br26.4.json" build_dir/assets/minecraft/lang/pt_br.json
+            fi
+
+            for ITEM_DIR in "build_dir/assets/minecraft/textures/item" "build_dir/assets/minecraft/textures/items"; do
+              if [ -f "$ITEM_DIR/snowball.png" ]; then
+                mv -f "$ITEM_DIR/snowball.png" "$ITEM_DIR/ice_ball.png"
+              fi
+              if [ -f "$ITEM_DIR/snowball.png.mcmeta" ]; then
+                mv -f "$ITEM_DIR/snowball.png.mcmeta" "$ITEM_DIR/ice_ball.png.mcmeta"
+              fi
+            done
           fi
 
           # Clean up slab and pressure plate files for versions 1.13 and above (Format 4+)
@@ -411,19 +434,30 @@ jobs:
             find build_dir/assets/minecraft/optifine/ -type f -name "*.properties" -exec sed -i 's/items\//item\//g; s/blocks\//block\//g' {} + 2>/dev/null || true
           fi
 
+          # Cleanup versioned lang override templates on earlier versions
+          if [ "${{ matrix.format }}" -lt 100 ]; then
+            rm -f build_dir/assets/minecraft/lang/pt_br26.4.json 2>/dev/null || true
+          fi
+
       - name: Prune Version-Specific Incompatible Assets
         run: python3 prune_assets.py ${{ matrix.format }}
 
       - name: Inject Legacy mcmeta (Formats 1-15)
-        if: '!matrix.is_modern'
+        if: '!matrix.is_modern && !matrix.is_modern_26_4'
         run: |
           jq '.pack.pack_format = ${{ matrix.format }} | del(.pack.supported_formats) | del(.pack.min_format) | del(.pack.max_format)' build_dir/pack.mcmeta > tmp.json
           mv tmp.json build_dir/pack.mcmeta
 
-      - name: Inject Modern mcmeta (Format 18+)
+      - name: Inject Modern mcmeta (1.20.2-26.3, Formats 18-99)
         if: matrix.is_modern
         run: |
-          jq '.pack.pack_format = ${{ matrix.format }} | .pack.supported_formats = [18, 999] | .pack.min_format = 18 | .pack.max_format = 999' build_dir/pack.mcmeta > tmp.json
+          jq '.pack.pack_format = ${{ matrix.format }} | .pack.supported_formats = [18, 99] | .pack.min_format = 18 | .pack.max_format = 99' build_dir/pack.mcmeta > tmp.json
+          mv tmp.json build_dir/pack.mcmeta
+
+      - name: Inject Modern mcmeta (26.4-26.x, Format 100+)
+        if: matrix.is_modern_26_4
+        run: |
+          jq '.pack.pack_format = ${{ matrix.format }} | .pack.supported_formats = [100, 999] | .pack.min_format = 100 | .pack.max_format = 999' build_dir/pack.mcmeta > tmp.json
           mv tmp.json build_dir/pack.mcmeta
 
       - name: Optimize with PackSquash
@@ -553,7 +587,7 @@ jobs:
           loaders: |
             minecraft
             optifine
-          
+
       - name: Upload Single Pack Artifact
         uses: actions/upload-artifact@v4
         with:

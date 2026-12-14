@@ -292,6 +292,10 @@ if fmt > 9:
 if fmt > 9:
     purge_glob(f"{blocks_dir}/piston*.png")
 
+# Jukebox: Pruned in and above 26.4 (fmt >= 100)
+if fmt >= 100:
+    purge_glob(f"{blocks_dir}/jukebox*.png")
+
 # =========================================================================
 # THE GIANT ABOVE 1.14 BLOCK (fmt >= 5)
 # =========================================================================
@@ -300,9 +304,6 @@ if fmt >= 5:
     purge_glob(f"{items_dir}/*_bucket.png") 
     purge_glob(f"{items_dir}/beetroot_seeds.png")
     purge_glob(f"{items_dir}/seeds_beetroot.png")
-
-    # Jukebox
-    purge_glob(f"{blocks_dir}/jukebox*.png")
 
     # Soul Sand, Netherrack, TNT
     purge_glob(f"{blocks_dir}/soul_sand*.png")
