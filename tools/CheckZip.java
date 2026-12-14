@@ -16,7 +16,7 @@ public class CheckZip {
             if (!Arrays.equals(got, Files.readAllBytes(Path.of(a[2])))) {
                 System.err.println("entry content mismatch"); System.exit(1);
             }
-            System.out.println("OK: " + n + " entries readable, star matches");
+            System.out.println("OK: " + n + " entries readable, file matches");
         }
     }
 }

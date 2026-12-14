@@ -574,15 +574,13 @@ jobs:
           ENTRY="pack.mcmeta"
           PATCHED_META="patched_pack.mcmeta"
 
-          # Preserve PackSquash's compressed/minified description while removing supported_formats
-          unzip -p "$ZIP" "$ENTRY" > raw_pack.mcmeta
-          jq 'del(.pack.supported_formats) | .pack.min_format = 100 | .pack.max_format = 999' raw_pack.mcmeta > "$PATCHED_META"
+          jq 'del(.pack.supported_formats) | .pack.min_format = 100 | .pack.max_format = 999' build_dir/pack.mcmeta > "$PATCHED_META"
 
           cp "$ZIP" patched.zip
           python3 tools/patch_zip_entry.py patched.zip "$ENTRY" "$PATCHED_META"
           java tools/CheckZip.java patched.zip "$ENTRY" "$PATCHED_META"
           mv patched.zip "$ZIP"
-          rm -f raw_pack.mcmeta "$PATCHED_META"
+          rm -f "$PATCHED_META"
           echo "Patched $ENTRY for 26.4+ ($(stat -c %s "$ZIP") bytes)"
 
       - name: Attach Zips to GitHub Release
