@@ -457,7 +457,7 @@ jobs:
       - name: Inject Modern mcmeta (26.4-26.x, Format 100+)
         if: matrix.is_modern_26_4
         run: |
-          jq '.pack |= (del(.supported_formats, .pack_format) | .min_format = [100, 0] | .max_format = [999, 0])' build_dir/pack.mcmeta > tmp.json
+          jq '.pack.pack_format = ${{ matrix.format }} | .pack.supported_formats = [100, 999] | .pack.min_format = 100 | .pack.max_format = 999' build_dir/pack.mcmeta > tmp.json
           mv tmp.json build_dir/pack.mcmeta
 
       - name: Optimize with PackSquash
@@ -565,6 +565,25 @@ jobs:
             mv patched.zip "$ZIP"
             echo "$FILE restored ($(stat -c %s "$ZIP") bytes)"
           done
+
+      - name: Patch 26.4+ pack.mcmeta (remove supported_formats after PackSquash)
+        if: matrix.is_modern_26_4
+        run: |
+          set -euo pipefail
+          ZIP="Klassic Orange PvP-${{ matrix.filename }}.zip"
+          ENTRY="pack.mcmeta"
+          PATCHED_META="patched_pack.mcmeta"
+
+          # Preserve PackSquash's compressed/minified description while removing supported_formats
+          unzip -p "$ZIP" "$ENTRY" > raw_pack.mcmeta
+          jq 'del(.pack.supported_formats) | .pack.min_format = 100 | .pack.max_format = 999' raw_pack.mcmeta > "$PATCHED_META"
+
+          cp "$ZIP" patched.zip
+          python3 tools/patch_zip_entry.py patched.zip "$ENTRY" "$PATCHED_META"
+          java tools/CheckZip.java patched.zip "$ENTRY" "$PATCHED_META"
+          mv patched.zip "$ZIP"
+          rm -f raw_pack.mcmeta "$PATCHED_META"
+          echo "Patched $ENTRY for 26.4+ ($(stat -c %s "$ZIP") bytes)"
 
       - name: Attach Zips to GitHub Release
         uses: softprops/action-gh-release@v2
