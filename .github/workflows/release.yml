@@ -457,7 +457,7 @@ jobs:
       - name: Inject Modern mcmeta (26.4-26.x, Format 100+)
         if: matrix.is_modern_26_4
         run: |
-          jq '.pack.pack_format = ${{ matrix.format }} | .pack.supported_formats = [100, 999] | .pack.min_format = 100 | .pack.max_format = 999' build_dir/pack.mcmeta > tmp.json
+          jq '.pack |= (del(.supported_formats, .pack_format) | .min_format = [100, 0] | .max_format = [999, 0])' build_dir/pack.mcmeta > tmp.json
           mv tmp.json build_dir/pack.mcmeta
 
       - name: Optimize with PackSquash
