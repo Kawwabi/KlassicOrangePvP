@@ -38,7 +38,12 @@ on:
         default: false
         type: boolean
       v_1_13:
-        description: '1.13-1.14.4'
+        description: '1.13-1.13.2'
+        required: false
+        default: false
+        type: boolean
+      v_1_14:
+        description: '1.14-1.14.4'
         required: false
         default: false
         type: boolean
@@ -124,7 +129,8 @@ jobs:
             {"key": "v_1_8", "filename": "1.6.1-1.8.9", "mc_ver": "1.8", "format": 1, "is_base": true, "mr_versions": "1.6.1\n1.6.2\n1.6.4\n1.7.2\n1.7.4\n1.7.5\n1.7.6\n1.7.7\n1.7.8\n1.7.9\n1.7.10\n1.8\n1.8.1\n1.8.2\n1.8.3\n1.8.4\n1.8.5\n1.8.6\n1.8.7\n1.8.8\n1.8.9"},
             {"key": "v_1_9", "filename": "1.9-1.10.2", "mc_ver": "1.9", "format": 2, "mr_versions": "1.9\n1.9.1\n1.9.2\n1.9.3\n1.9.4\n1.10\n1.10.1\n1.10.2"},
             {"key": "v_1_11", "filename": "1.11-1.12.2", "mc_ver": "1.11", "format": 3, "mr_versions": "1.11\n1.11.1\n1.11.2\n1.12\n1.12.1\n1.12.2"},
-            {"key": "v_1_13", "filename": "1.13-1.14.4", "mc_ver": "1.13", "format": 4, "mr_versions": "1.13\n1.13.1\n1.13.2\n1.14\n1.14.1\n1.14.2\n1.14.3\n1.14.4"},
+            {"key": "v_1_13", "filename": "1.13-1.13.2", "mc_ver": "1.13", "format": 4, "mr_versions": "1.13\n1.13.1\n1.13.2"},
+            {"key": "v_1_14", "filename": "1.14-1.14.4", "mc_ver": "1.14", "format": 4, "mr_versions": "1.14\n1.14.1\n1.14.2\n1.14.3\n1.14.4"},
             {"key": "v_1_15", "filename": "1.15-1.15.2", "mc_ver": "1.15", "format": 5, "mr_versions": "1.15\n1.15.1\n1.15.2"},
             {"key": "v_1_16_1", "filename": "1.16-1.16.1", "mc_ver": "1.16.1", "format": 5, "mr_versions": "1.16\n1.16.1"},
             {"key": "v_1_16_2", "filename": "1.16.2-1.16.5", "mc_ver": "1.16.2", "format": 6, "mr_versions": "1.16.2\n1.16.3\n1.16.4\n1.16.5"},
@@ -236,6 +242,33 @@ jobs:
               # Using -rf to purposefully overwrite legacy files with modern ones
               cp -rf modern_override/* build_dir/ 2>/dev/null || true
             fi
+          fi
+
+          # --- 1.13 vs 1.14 Comparator/Repeater Model Handling ---
+          # 1.13-1.13.2: Remove 1.14_comp_rep folder entirely (not applicable to these versions)
+          if [ "${{ matrix.key }}" = "v_1_13" ]; then
+            rm -rf build_dir/assets/minecraft/models/1.14_comp_rep 2>/dev/null || true
+          fi
+
+          # 1.14-1.14.4: Replace standard comparator/repeater models with 1.14_comp_rep versions,
+          # then delete the now-empty 1.14_comp_rep folder. This fixes a comparator/repeater model bug.
+          if [ "${{ matrix.key }}" = "v_1_14" ]; then
+            MODEL_BLOCK_DIR="build_dir/assets/minecraft/models/block"
+            # Remove current comparator/repeater models brought over from modern_override
+            rm -f "$MODEL_BLOCK_DIR/comparator.json" "$MODEL_BLOCK_DIR/comparator_on.json" \
+                  "$MODEL_BLOCK_DIR/comparator_on_subtract.json" "$MODEL_BLOCK_DIR/comparator_subtract.json" \
+                  "$MODEL_BLOCK_DIR/repeater_1tick.json" "$MODEL_BLOCK_DIR/repeater_1tick_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_1tick_on.json" "$MODEL_BLOCK_DIR/repeater_1tick_on_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_2tick.json" "$MODEL_BLOCK_DIR/repeater_2tick_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_2tick_on.json" "$MODEL_BLOCK_DIR/repeater_2tick_on_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_3tick.json" "$MODEL_BLOCK_DIR/repeater_3tick_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_3tick_on.json" "$MODEL_BLOCK_DIR/repeater_3tick_on_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_4tick.json" "$MODEL_BLOCK_DIR/repeater_4tick_locked.json" \
+                  "$MODEL_BLOCK_DIR/repeater_4tick_on.json" "$MODEL_BLOCK_DIR/repeater_4tick_on_locked.json" 2>/dev/null || true
+            # Bring in the 1.14-specific comparator/repeater models
+            cp -f build_dir/assets/minecraft/models/1.14_comp_rep/* "$MODEL_BLOCK_DIR/" 2>/dev/null || true
+            # Remove the now-empty 1.14_comp_rep folder
+            rm -rf build_dir/assets/minecraft/models/1.14_comp_rep 2>/dev/null || true
           fi
 
           # --- BONE BLOCK RENDER BUG FIX (1.13 - 1.15.2) ---
