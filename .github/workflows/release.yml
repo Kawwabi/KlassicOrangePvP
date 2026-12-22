@@ -244,15 +244,16 @@ jobs:
             fi
           fi
 
-          # --- 1.13 vs 1.14 Comparator/Repeater Model Handling ---
-          # 1.13-1.13.2: Remove 1.14_comp_rep folder entirely (not applicable to these versions)
-          if [ "${{ matrix.key }}" = "v_1_13" ]; then
+          # --- 1.13 vs 1.14+ Comparator/Repeater Model Handling ---
+          # Versions under 1.14 (format < 4, plus v_1_13 which is format 4): remove 1.14_comp_rep folder entirely
+          if [ "${{ matrix.key }}" = "v_1_13" ] || [ "${{ matrix.format }}" -lt 4 ]; then
             rm -rf build_dir/assets/minecraft/models/1.14_comp_rep 2>/dev/null || true
           fi
 
-          # 1.14-1.14.4: Replace standard comparator/repeater models with 1.14_comp_rep versions,
-          # then delete the now-empty 1.14_comp_rep folder. This fixes a comparator/repeater model bug.
-          if [ "${{ matrix.key }}" = "v_1_14" ]; then
+          # Versions 1.14 and above (format > 4, plus v_1_14 which is format 4): replace standard
+          # comparator/repeater models with the 1.14_comp_rep versions, then delete the empty folder.
+          # This fixes a comparator/repeater model bug.
+          if [ "${{ matrix.key }}" = "v_1_14" ] || [ "${{ matrix.format }}" -gt 4 ]; then
             MODEL_BLOCK_DIR="build_dir/assets/minecraft/models/block"
             # Remove current comparator/repeater models brought over from modern_override
             rm -f "$MODEL_BLOCK_DIR/comparator.json" "$MODEL_BLOCK_DIR/comparator_on.json" \
